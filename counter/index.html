@@ -5,13 +5,23 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#eef3f8;font-family:system-ui,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1{font-size:26px;line-height:1.2;margin:8px 0}p,small{color:#a9b9ca;line-height:1.5}section{background:#131e30;border:1px solid #26354a;border-radius:18px;padding:18px;margin:14px 0}label{display:block;color:#b9c8db;margin:8px 0;font-size:14px}input,button{font:inherit}input[type=text],input[type=number]{width:100%;background:#0a1323;color:white;border:1px solid #40536b;border-radius:10px;padding:12px}button{border:1px solid #40536b;border-radius:10px;background:#20304a;color:white;padding:13px;cursor:pointer;font-weight:700;min-height:48px}button:disabled{opacity:.35;cursor:not-allowed}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.wide{width:100%;margin-top:10px}.start{background:#087b55}.stop{background:#a73740}.tag{font-size:13px;letter-spacing:.13em;color:#69d7c0}.readout{font-size:42px;font-variant-numeric:tabular-nums;font-weight:700;color:#69e1b3}.sub{font-size:14px;color:#a9b9ca}.status{margin-top:10px;font-size:14px;color:#f0c975}input[type=range]{width:100%;accent-color:#69e1b3}svg{width:100%;height:80px}.pills{display:flex;flex-wrap:wrap;gap:8px}.pills button{flex:1;padding:8px;min-height:40px;font-size:14px}a{color:#a9e1ff}#info{min-height:24px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.digit-panel{background:#090f19;border-radius:12px;text-align:center;padding:12px;min-width:0}.digit-panel svg{width:68px;height:94px;margin:6px auto;display:block}.digit-panel small{display:block}.number-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.number-grid button{padding:6px;min-width:0}.number-grid button[aria-pressed=true]{background:#087b55;border-color:#69e1b3}.route{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.route span{padding:5px 8px;border-radius:6px;background:#20304a;font-variant-numeric:tabular-nums}.route span:last-child{color:#69e1b3}progress{width:100%;accent-color:#69e1b3;height:12px}select{width:100%;background:#0a1323;color:white;border:1px solid #40536b;border-radius:10px;padding:12px;font:inherit}#goalMessage{min-height:42px}#goalRun{background:#087b55}.section-heading{font-size:18px;margin:0 0 8px}
+
+.camera-box{margin:15px 0;padding:13px;border:1px solid #40536b;border-radius:12px;background:#0d1726}.camera-box h3{font-size:16px;margin:0 0 8px}.camera-view{position:relative;aspect-ratio:4/3;width:100%;overflow:hidden;border-radius:10px;background:#080b12;margin-top:10px}.camera-view video{display:block;width:100%;height:100%;object-fit:cover}.camera-view svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.camera-view[hidden],.camera-box [hidden]{display:none!important}.camera-number{font-size:28px;font-weight:700;color:#69e1b3;font-variant-numeric:tabular-nums}.camera-box .status{min-height:42px}.camera-box .wide{margin-top:8px}#cameraStart{background:#165b79}
 </style><script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script></head>
-<body><main><div class="tag">UNO R4 WIFI / 74LS76A · v1.2</div><h1>IoT BCD Down Counter</h1><p>직접 제작한 10진 동기식 다운 카운터 · D8 CLK</p>
+<body><main><div class="tag">UNO R4 WIFI / 74LS76A · v1.3</div><h1>IoT BCD Down Counter</h1><p>직접 제작한 10진 동기식 다운 카운터 · D8 CLK</p>
 <section><label for="id">장치 ID (스케치의 DEVICE_ID)</label><input id="id" type="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="아두이노 시리얼 모니터에서 복사"><label><input type="checkbox" id="remember"> 이 기기에 장치 ID 저장 (자동 재접속)</label><div class="grid"><button id="connect">MQTT 연결 / 재연결</button><button id="disconnect">연결 해제 / ID 지우기</button></div><div id="net" class="status" role="status">연결 대기</div><small id="lastSeen">마지막 보드 응답: —</small><label><input type="checkbox" id="awake"> 실습 중 화면 켜짐 유지</label><small id="wakeInfo">지원되는 브라우저에서만 동작합니다.</small></section>
 <section><div class="row"><div class="sub">보드 동작 상태</div><strong id="mode">—</strong></div><div class="readout"><span id="actual">—</span> <small>Hz</small></div><svg viewBox="0 0 300 80" aria-label="설정 주파수의 클럭 파형 예시"><path d="M0 64H300 M0 16H300" stroke="#33455c" stroke-dasharray="4 5"/><path id="wave" d="M0 16H300" stroke="#69e1b3" stroke-width="2.5" fill="none"/></svg><small>파형은 설정값을 바탕으로 그린 개념도입니다.</small><div class="grid"><div><label>발생한 하강 에지</label><strong id="edges">—</strong></div><div><label>남은 지정 펄스</label><strong id="remaining">—</strong></div></div><p class="sub">실제 7세그먼트 숫자는 Q 출력 연결이 없어 읽지 않습니다.</p></section>
-<section id="goalPanel"><h2 class="section-heading">TARGET · 목표 숫자 자동 정지</h2><p class="sub">실제 세그먼트 숫자를 한 번 동기화한 뒤 목표값을 선택하세요. D8 펄스 수로 추정하며 Q 출력을 읽는 것은 아닙니다.</p>
+<section id="goalPanel"><h2 class="section-heading">TARGET · 목표 숫자 자동 정지</h2><p class="sub">카메라로 현재 7세그먼트 숫자를 자동 동기화하거나 직접 입력한 뒤 목표값을 선택하세요. 동기화 이후에는 D8 펄스 수로 추정합니다.</p>
 <div class="goal-grid"><div class="digit-panel"><small>현재 숫자 (추정)</small><svg id="currentDigit" viewBox="0 0 76 106" role="img" aria-label="미동기화"></svg><small id="currentLabel">미동기화</small></div><div class="digit-panel"><small>목표 숫자</small><svg id="targetDigit" viewBox="0 0 76 106" role="img"></svg><small id="targetLabel">0</small></div></div>
-<label for="calibration">현재 실제 7세그먼트 숫자</label><select id="calibration"><option value="">숫자 선택</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select><button id="sync" class="wide" disabled>현재 숫자 동기화</button>
+<div class="camera-box"><h3>CAMERA · 7세그먼트 자동 인식</h3><small>보드가 정지한 상태에서 카메라를 열고, 실제 숫자 하나의 전체 세그먼트 위치를 안내선에 맞추세요. 인식 후 자동 동기화되며 카메라는 닫힙니다.</small>
+<button type="button" id="cameraStart" class="wide" disabled>📷 카메라 열기 · 자동 동기화</button>
+<div id="cameraPanel" hidden><label for="cameraColor">LED 색상</label><select id="cameraColor"><option value="red">빨간색 LED (기본)</option><option value="bright">밝은 LED / 다른 색상</option></select>
+<div class="camera-view"><video id="cameraVideo" playsinline muted autoplay></video>
+<svg viewBox="0 0 360 270" aria-hidden="true"><path d="M0 0H360V270H0Z M125 43H235V227H125Z" fill="#000" fill-opacity=".42" fill-rule="evenodd"/><rect x="125" y="43" width="110" height="184" rx="4" fill="none" stroke="#69e1b3" stroke-width="2" stroke-dasharray="6 4"/>
+<g stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 4"><path d="M158 60H202 M222 78V112 M222 158V192 M158 210H202 M138 158V192 M138 78V112 M158 135H202"/></g></svg></div>
+<div class="row"><small>인식 후보</small><span id="cameraNumber" class="camera-number">—</span></div>
+<button type="button" class="wide" id="cameraClose">카메라 닫기</button></div><div id="cameraStatus" class="status" role="status">MQTT 연결 및 보드 정지 후 사용 가능합니다.</div><small>촬영 영상은 브라우저 내부에서만 처리하며 외부 서버로 전송하지 않습니다. 카메라가 인식하지 못하면 아래 수동 입력을 사용하세요.</small></div>
+<label for="calibration">현재 실제 7세그먼트 숫자 (수동 대체)</label><select id="calibration"><option value="">숫자 선택</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select><button id="sync" class="wide" disabled>현재 숫자 동기화</button>
 <label>목표 숫자 선택</label><div class="number-grid" id="digits"><button type="button" data-digit="0" aria-pressed="true">0</button><button type="button" data-digit="1" aria-pressed="false">1</button><button type="button" data-digit="2" aria-pressed="false">2</button><button type="button" data-digit="3" aria-pressed="false">3</button><button type="button" data-digit="4" aria-pressed="false">4</button><button type="button" data-digit="5" aria-pressed="false">5</button><button type="button" data-digit="6" aria-pressed="false">6</button><button type="button" data-digit="7" aria-pressed="false">7</button><button type="button" data-digit="8" aria-pressed="false">8</button><button type="button" data-digit="9" aria-pressed="false">9</button></div>
 <div class="row"><label>필요 클럭 펄스</label><strong id="goalPulses">—</strong></div><div id="route" class="route" aria-label="예상 카운팅 경로"></div>
 <progress id="goalProgress" max="1" value="0" aria-label="목표 실행 진행률"></progress><button class="wide" id="goalRun" disabled>목표 숫자로 이동</button><div id="goalMessage" role="status" class="status">보드 연결 후 현재 숫자를 동기화하세요.</div>
@@ -30,8 +40,96 @@ function rememberId(id){saveId('sessionStorage',id);saveId('localStorage',$('rem
 $('remember').onchange=()=>{if(activeId)rememberId(activeId);else if(!$('remember').checked)saveId('localStorage','')};
 const buttons=['apply','start','stop','step','burst'];
 let anchor=null, goal=null, desired=0;
+let cameraSession=null, cameraSerial=0, statusSerial=0;
+const cameraCanvas=document.createElement('canvas');cameraCanvas.width=360;cameraCanvas.height=270;
+const cameraCtx=cameraCanvas.getContext('2d',{willReadFrequently:true});
+const cameraVideo=$('cameraVideo');
+// Recognition operates only on a guided, upright single-digit ROI.
+
 const segments=[[15,8,61,8],[68,16,68,46],[68,60,68,90],[15,98,61,98],[8,60,8,90],[8,16,8,46],[15,53,61,53]];
 const patterns=['012345','12','01346','01236','1256','02356','023456','012','0123456','012356'];
+// BEGIN SEVEN SEGMENT RECOGNIZER
+const cameraROI={x:125,y:43,w:110,h:184};
+const cameraZones=[[.50,.09,.38,.065],[.88,.28,.10,.19],[.88,.72,.10,.19],[.50,.91,.38,.065],[.12,.72,.10,.19],[.12,.28,.10,.19],[.50,.50,.38,.065]];
+const cameraBackground=[[.37,.30,.10,.10],[.63,.30,.10,.10],[.37,.70,.10,.10],[.63,.70,.10,.10]];
+function recognizeSeven(data,width,height,mode){
+ function score(zone){
+  const [x,y,w,h]=zone, r=cameraROI, values=[];
+  const x0=Math.max(0,Math.floor(r.x+(x-w/2)*r.w)),x1=Math.min(width,Math.ceil(r.x+(x+w/2)*r.w));
+  const y0=Math.max(0,Math.floor(r.y+(y-h/2)*r.h)),y1=Math.min(height,Math.ceil(r.y+(y+h/2)*r.h));
+  for(let yy=y0;yy<y1;yy+=2)for(let xx=x0;xx<x1;xx+=2){
+   const i=(yy*width+xx)*4,R=data[i],G=data[i+1],B=data[i+2];
+   values.push(mode==='red'?Math.max(0,R-Math.max(G,B)):Math.max(R,G,B));
+  }
+  if(!values.length)return 0;values.sort((a,b)=>a-b);return values[Math.floor((values.length-1)*.80)];
+ }
+ const scores=cameraZones.map(score),bgScores=cameraBackground.map(score).sort((a,b)=>a-b);
+ const bg=(bgScores[1]+bgScores[2])/2,peak=Math.max(...scores),contrast=peak-bg;
+ if(contrast<(mode==='red'?32:42))return {digit:null,reason:'LED 대비가 낮습니다. 가까이에서 초점을 맞추거나 LED 색상을 변경하세요.'};
+ let mask='';
+ for(let i=0;i<7;i++){
+  const v=(scores[i]-bg)/contrast;
+  if(v>=.48)mask+=String(i);
+  else if(v>.23)return {digit:null,reason:'점등 패턴이 불명확합니다. 안내선에 세그먼트를 맞춰 주세요.'};
+ }
+ const digit=patterns.indexOf(mask);
+ return digit<0?{digit:null,reason:'숫자 패턴이 일치하지 않습니다. 숫자를 똑바로 맞춰 주세요.'}:{digit,reason:''};
+}
+// END SEVEN SEGMENT RECOGNIZER
+function cameraEligible(){return fresh()&&!state.running&&!pending&&!goal;}
+function cameraValid(s){return cameraSession===s&&cameraEligible()&&s.generation===generation&&s.edges===state.edges;}
+function endCamera(message){
+ const s=cameraSession;cameraSession=null;++cameraSerial;
+ if(s){if(s.timer)clearInterval(s.timer);if(s.stream)s.stream.getTracks().forEach(t=>t.stop());}
+ cameraVideo.pause();cameraVideo.srcObject=null;
+ $('cameraPanel').hidden=true;$('cameraNumber').textContent='—';
+ if(message)$('cameraStatus').textContent=message;
+}
+function setAnchor(digit,message){
+ anchor={digit,edges:state.edges};$('calibration').value=String(digit);
+ $('goalMessage').textContent=message;$('goalProgress').max=1;$('goalProgress').value=0;
+}
+function cameraFrame(s){
+ if(!cameraValid(s)){endCamera('보드 상태가 바뀌었습니다. 정지 및 연결 확인 후 카메라를 다시 열어 주세요.');render();return;}
+ if(document.hidden){endCamera('화면이 숨겨져 카메라를 닫았습니다.');render();return;}
+ if(cameraVideo.readyState<2||!cameraVideo.videoWidth||!cameraCtx)return;
+ const vw=cameraVideo.videoWidth,vh=cameraVideo.videoHeight,ratio=360/270;
+ let sw=vw,sh=vh;if(vw/vh>ratio)sw=vh*ratio;else sh=vw/ratio;
+ try{
+  cameraCtx.drawImage(cameraVideo,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,360,270);
+  const result=recognizeSeven(cameraCtx.getImageData(0,0,360,270).data,360,270,$('cameraColor').value);
+  if(result.digit===null){s.digit=null;s.frames=0;s.confirmVersion=null;$('cameraNumber').textContent='—';$('cameraStatus').textContent=result.reason;return;}
+  const n=result.digit;
+  if(s.digit===n)s.frames++;else{s.digit=n;s.frames=1;s.confirmVersion=null;}
+  $('cameraNumber').textContent=String(n);
+  if(s.frames<6){$('cameraStatus').textContent='숫자 '+n+' 인식 중 · 안정화 '+s.frames+'/6';return;}
+  if(s.confirmVersion===null)s.confirmVersion=statusSerial;
+  if(statusSerial<=s.confirmVersion){$('cameraStatus').textContent='숫자 '+n+' 확인 · 다음 보드 상태 응답 대기';return;}
+  if(!cameraValid(s))return;
+  setAnchor(n,'카메라 자동 동기화: '+n+' · 목표 숫자를 선택하세요.');
+  endCamera('숫자 '+n+' 자동 인식 및 동기화 완료. 실제 표시와 일치하는지 확인하세요.');render();
+ }catch(e){endCamera('영상 처리 오류. 카메라를 다시 열거나 수동 입력을 사용하세요.');render();}
+}
+async function startCamera(){
+ if(!cameraEligible()||cameraSession)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!cameraCtx){$('cameraStatus').textContent='카메라를 지원하지 않습니다. HTTPS 페이지를 Chrome 또는 Safari에서 열어 주세요.';return;}
+ const s={serial:++cameraSerial,generation,edges:state.edges,stream:null,timer:null,digit:null,frames:0,confirmVersion:null};cameraSession=s;
+ $('cameraPanel').hidden=false;$('cameraStatus').textContent='후면 카메라 권한을 허용해 주세요.';render();
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}});
+  if(!cameraValid(s)){stream.getTracks().forEach(t=>t.stop());if(cameraSession===s){endCamera('보드 상태가 변경되었습니다. 다시 시도하세요.');render();}return;}
+  s.stream=stream;cameraVideo.srcObject=stream;
+  stream.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(cameraSession===s){endCamera('카메라 연결이 종료되었습니다.');render();}}));
+  await cameraVideo.play();if(!cameraValid(s)){if(cameraSession===s){endCamera('보드 상태가 변경되었습니다. 다시 시도하세요.');render();}return;}
+  $('cameraStatus').textContent='숫자 전체를 안내선에 맞추고 움직이지 마세요.';
+  s.timer=setInterval(()=>cameraFrame(s),160);
+ }catch(e){if(cameraSession===s){endCamera(e.name==='NotAllowedError'?'카메라 권한이 거부되었습니다. 브라우저 사이트 권한에서 카메라를 허용하세요.':'카메라를 열 수 없습니다. 다른 앱의 카메라 사용 여부를 확인하세요.');render();}}
+}
+$('cameraStart').onclick=startCamera;
+$('cameraClose').onclick=()=>{endCamera('카메라를 닫았습니다.');render();};
+$('cameraColor').onchange=()=>{if(cameraSession){cameraSession.digit=null;cameraSession.frames=0;cameraSession.confirmVersion=null;}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cameraSession){endCamera('화면이 숨겨져 카메라를 닫았습니다.');render();}});
+window.addEventListener('pagehide',()=>{if(cameraSession)endCamera('카메라를 닫았습니다.');});
 function drawDigit(id,n){const el=$(id);el.setAttribute('aria-label',n===null?'미동기화':String(n));el.innerHTML=segments.map((s,i)=>'<line x1="'+s[0]+'" y1="'+s[1]+'" x2="'+s[2]+'" y2="'+s[3]+'" stroke="'+(n!==null&&patterns[n].includes(String(i))?'#ff5252':'#30242b')+'" stroke-width="8" stroke-linecap="round"/>').join('');}
 function pulsesFor(a,b){return (a-b+10)%10}
 function estimate(){return anchor&&state&&state.edges>=anchor.edges?(anchor.digit-(state.edges-anchor.edges)%10+10)%10:null;}
@@ -50,6 +148,7 @@ function acceptGoalState(s){
  else if(goal.started||delta>0){invalidateGoal('목표 이전에 정지했습니다. 실제 숫자를 확인해 다시 동기화하세요.');}
 }
 function renderGoal(ok,running){
+ if(cameraSession&&!cameraValid(cameraSession))endCamera('보드 상태가 변경되었습니다. 정지 및 연결 확인 후 다시 시도하세요.');
  if(!ok&&anchor)invalidateGoal('보드 응답이 끊겼습니다. 연결 복구 후 다시 동기화하세요.');
  if(goal&&!goal.started&&Date.now()-goal.sentAt>12000){invalidateGoal('실행 확인 시간 초과. 실제 보드 상태를 확인하세요. 명령은 자동 재전송하지 않습니다.');}
  const n=ok?estimate():null, chosen=$('calibration').value;
@@ -65,13 +164,15 @@ function renderGoal(ok,running){
  $('calibration').disabled=!!goal||running; $('sync').disabled=!ok||running||pending||!!goal||chosen==='';
  $('goalRun').disabled=!ok||running||pending||!!goal||n===null;
  document.querySelectorAll('[data-digit]').forEach(b=>{b.disabled=!!goal;b.setAttribute('aria-pressed',String(Number(b.dataset.digit)===desired));});
- if(goal)buttons.filter(id=>id!=='stop').forEach(id=>$(id).disabled=true);
+ $('cameraStart').disabled=!cameraEligible()||!!cameraSession;
+ if(cameraSession){$('sync').disabled=true;$('calibration').disabled=true;$('goalRun').disabled=true;}
+ if(goal||cameraSession)buttons.filter(id=>id!=='stop').forEach(id=>$(id).disabled=true);
 }
 $('calibration').onchange=render;
-$('sync').onclick=()=>{const value=$('calibration').value;if(!fresh()||state.running||pending||goal||value==='')return;anchor={digit:Number(value),edges:state.edges};$('goalMessage').textContent='현재 숫자 '+value+' 동기화 완료. 목표값을 선택하세요.';$('goalProgress').max=1;$('goalProgress').value=0;render();};
+$('sync').onclick=()=>{const value=$('calibration').value;if(!fresh()||state.running||pending||goal||cameraSession||value==='')return;setAnchor(Number(value),'현재 숫자 '+value+' 동기화 완료. 목표값을 선택하세요.');render();};
 document.querySelectorAll('[data-digit]').forEach(b=>b.onclick=()=>{if(goal)return;desired=Number(b.dataset.digit);$('goalProgress').max=1;$('goalProgress').value=0;if(anchor)$('goalMessage').textContent='목표 '+desired+' 선택 · 이동 버튼을 누르세요.';render()});
 $('goalRun').onclick=()=>{
- if(!fresh()||state.running||pending||goal)return;
+ if(!fresh()||state.running||pending||goal||cameraSession)return;
  const n=estimate();if(n===null)return;
  const count=pulsesFor(n,desired);
  if(count===0){$('goalProgress').max=1;$('goalProgress').value=1;$('goalMessage').textContent='이미 목표 숫자입니다 (추정). 클럭을 전송하지 않습니다.';render();return;}
@@ -110,7 +211,7 @@ function connectBoard(id,manual=false){
  c.on('connect',()=>{if(g!==generation)return;state=null;last=0;pending=false;c.subscribe(statusTopic,{qos:0},(err,granted)=>{if(g!==generation)return;if(err||!granted||!granted.length||granted[0].qos===128){$('info').textContent='상태 구독 실패 · 다시 연결합니다.';setTimeout(()=>{if(g===generation)connectBoard(id)},3000);}else{$('info').textContent='서버 연결 완료 · 보드 응답 대기';}render()});render();});
  c.on('message',(topic,payload,packet)=>{if(g!==generation||topic!==base+'/status'||packet.retain)return;try{
  const s=JSON.parse(payload.toString());if(typeof s.running!=='boolean'||typeof s.finite!=='boolean'||!Number.isInteger(s.freq10)||s.freq10<1||s.freq10>100||!Number.isInteger(s.edges)||!Number.isInteger(s.remaining))return;
- const wasFresh=fresh();if(!wasFresh|| (state&&s.edges<state.edges))invalidateGoal('보드 연결 또는 펄스 누적값이 변경되었습니다. 다시 동기화하세요.');state=s;last=lastSeen=Date.now();pending=false;acceptGoalState(s);if(!wasFresh)$('info').textContent='보드 상태 수신 · 원격 제어 가능';render();
+ const wasFresh=fresh();if(!wasFresh|| (state&&s.edges<state.edges))invalidateGoal('보드 연결 또는 펄스 누적값이 변경되었습니다. 다시 동기화하세요.');state=s;statusSerial++;last=lastSeen=Date.now();pending=false;acceptGoalState(s);if(!wasFresh)$('info').textContent='보드 상태 수신 · 원격 제어 가능';render();
  }catch(e){}});
  const offline=()=>{if(g!==generation)return;state=null;pending=false;render();};
  c.on('offline',offline);c.on('close',offline);c.on('reconnect',()=>{if(g!==generation)return;lastConnectAt=Date.now();$('info').textContent='서버 재연결 시도 중';offline()});c.on('error',()=>{if(g===generation){$('info').textContent='MQTT 연결 오류 · 자동 재연결 대기';offline();}});
@@ -131,12 +232,13 @@ async function requestWake(){
 }
 $('awake').onchange=()=>{if($('awake').checked)requestWake();else if(wakeLock)wakeLock.release().catch(()=>{});else $('wakeInfo').textContent='화면 유지 기능 꺼짐';};
 function send(cmd){
+ if(cameraSession&&cmd!=='stop')return;
  if(!fresh()){ $('info').textContent='보드가 연결되지 않았습니다.';return;}
  pending=true;const g=generation,seq=++commandSeq;
  client.publish(base+'/cmd',cmd,{qos:0,retain:false},e=>{if(g!==generation||seq!==commandSeq)return;$('info').textContent=e?'전송 실패':'명령 전송: '+cmd+' · 보드 상태 확인';if(e){pending=false;if(goal&&cmd.startsWith('burst:'))invalidateGoal('전송 실패 · 실제 숫자를 확인하고 다시 동기화하세요.');}render()});
  setTimeout(()=>{if(g===generation&&seq===commandSeq){pending=false;render()}},2500);render();
 }
-$('apply').onclick=()=>send('freq:'+$('freq').value);$('start').onclick=()=>send('start');$('stop').onclick=()=>{if(goal)invalidateGoal('수동 정지 요청 · 실제 숫자를 확인하고 다시 동기화하세요.');send('stop')};$('step').onclick=()=>send('step');
+$('apply').onclick=()=>send('freq:'+$('freq').value);$('start').onclick=()=>send('start');$('stop').onclick=()=>{if(cameraSession)endCamera('정지 요청으로 카메라를 닫았습니다.');if(goal)invalidateGoal('수동 정지 요청 · 실제 숫자를 확인하고 다시 동기화하세요.');send('stop')};$('step').onclick=()=>send('step');
 $('burst').onclick=()=>{const n=Number($('count').value);if(!Number.isInteger(n)||n<1||n>1000){$('info').textContent='1~1000 사이 정수를 입력하세요.';return;}send('burst:'+n)};
 setInterval(render,500);target();render();
 const stored=getSaved('localStorage'), tab=getSaved('sessionStorage');$('remember').checked=validId(stored);const saved=validId(tab)?tab:stored;if(validId(saved))connectBoard(saved);

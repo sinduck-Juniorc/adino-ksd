@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IoT BCD Down Counter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#eef3f8;font-family:system-ui,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1{font-size:26px;line-height:1.2;margin:8px 0}p,small{color:#a9b9ca;line-height:1.5}section{background:#131e30;border:1px solid #26354a;border-radius:18px;padding:18px;margin:14px 0}label{display:block;color:#b9c8db;margin:8px 0;font-size:14px}input,button{font:inherit}input[type=text],input[type=number]{width:100%;background:#0a1323;color:white;border:1px solid #40536b;border-radius:10px;padding:12px}button{border:1px solid #40536b;border-radius:10px;background:#20304a;color:white;padding:13px;cursor:pointer;font-weight:700;min-height:48px}button:disabled{opacity:.35;cursor:not-allowed}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.wide{width:100%;margin-top:10px}.start{background:#087b55}.stop{background:#a73740}.tag{font-size:13px;letter-spacing:.13em;color:#69d7c0}.readout{font-size:42px;font-variant-numeric:tabular-nums;font-weight:700;color:#69e1b3}.sub{font-size:14px;color:#a9b9ca}.status{margin-top:10px;font-size:14px;color:#f0c975}input[type=range]{width:100%;accent-color:#69e1b3}svg{width:100%;height:80px}.pills{display:flex;flex-wrap:wrap;gap:8px}.pills button{flex:1;padding:8px;min-height:40px;font-size:14px}a{color:#a9e1ff}#info{min-height:24px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+</style><script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script></head>
+<body><main><div class="tag">UNO R4 WIFI / 74LS76A</div><h1>IoT BCD Down Counter</h1><p>직접 제작한 10진 동기식 다운 카운터 · D8 CLK</p>
+<section><label for="id">장치 ID (스케치의 DEVICE_ID)</label><input id="id" type="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="아두이노 시리얼 모니터에서 복사"><button class="wide" id="connect">MQTT 연결</button><div id="net" class="status" role="status">연결 대기</div></section>
+<section><div class="row"><div class="sub">보드 동작 상태</div><strong id="mode">—</strong></div><div class="readout"><span id="actual">—</span> <small>Hz</small></div><svg viewBox="0 0 300 80" aria-label="설정 주파수의 클럭 파형 예시"><path d="M0 64H300 M0 16H300" stroke="#33455c" stroke-dasharray="4 5"/><path id="wave" d="M0 16H300" stroke="#69e1b3" stroke-width="2.5" fill="none"/></svg><small>파형은 설정값을 바탕으로 그린 개념도입니다.</small><div class="grid"><div><label>발생한 하강 에지</label><strong id="edges">—</strong></div><div><label>남은 지정 펄스</label><strong id="remaining">—</strong></div></div><p class="sub">실제 7세그먼트 숫자는 Q 출력 연결이 없어 읽지 않습니다.</p></section>
+<section><div class="row"><label for="freq">클럭 주파수 설정</label><strong id="target">1.0 Hz</strong></div><input id="freq" type="range" min="1" max="100" value="10" step="1"><div class="pills" id="presets"><button data-f="5">0.5</button><button data-f="10">1</button><button data-f="20">2</button><button data-f="50">5</button><button data-f="100">10</button></div><button id="apply" class="wide control" disabled>주파수 적용</button><div class="grid"><button id="start" class="start control" disabled>▶ 시작</button><button id="stop" class="stop control" disabled>■ 정지</button><button id="step" class="control" disabled>−1 / 펄스 1회</button><button id="burst" class="control" disabled>지정 펄스 실행</button></div><label for="count">지정 횟수 (1~1000)</label><input id="count" type="number" min="1" max="1000" step="1" value="10"><p id="info" role="status"></p></section><p>공개 MQTT 실습용입니다. ID는 공유하지 마세요. 연결이 끊기면 보드는 감지 후 정지합니다. 정확한 실시간 계측용은 아닙니다.</p><a href="../">기존 특강 페이지로 돌아가기</a></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let client=null, base='', last=0, state=null, generation=0, pending=false;
+const buttons=['apply','start','stop','step','burst'];
+function fresh(){return !!(client&&client.connected&&state&&Date.now()-last<6500)}
+function render(){
+ const ok=fresh(); const running=ok&&state.running;
+ buttons.forEach(id=>$(id).disabled=!ok||pending);
+ $('start').disabled=!ok||pending||running;$('step').disabled=!ok||pending||running;$('burst').disabled=!ok||pending||running;
+ $('stop').disabled=!ok; // stop remains available while awaiting confirmation
+ $('mode').textContent=ok?(running?'동작 중':'정지'):'—';
+ $('actual').textContent=ok?(state.freq10/10).toFixed(1):'—';
+ $('edges').textContent=ok?String(state.edges):'—';
+ $('remaining').textContent=ok?(state.finite?String(state.remaining):'—'):'—';
+ $('net').textContent=ok?'● 아두이노 연결 확인':client&&client.connected?'MQTT 연결됨 · 보드 응답 대기':'MQTT 연결 대기 / 끊김';
+ $('net').style.color=ok?'#69e1b3':'#f0c975';
+ let d='M0 16';if(running){let w=75/(state.freq10/10);let y=16;for(let x=w;x<300;x+=w){d+='H'+x.toFixed(2)+'V'+(y===16?64:16);y=y===16?64:16;}d+='H300';}else d+='H300';$('wave').setAttribute('d',d);
+}
+function target(){ $('target').textContent=(Number($('freq').value)/10).toFixed(1)+' Hz'; }
+$('freq').oninput=target;
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{$('freq').value=b.dataset.f;target()});
+$('connect').onclick=()=>{
+ const id=$('id').value.trim();if(!/^[a-zA-Z0-9_-]{8,32}$/.test(id)){$('info').textContent='DEVICE_ID를 정확하게 입력하세요.';return;}
+ if(typeof mqtt==='undefined'){$('info').textContent='MQTT 라이브러리를 불러오지 못했습니다. 인터넷을 확인하세요.';return;}
+ const g=++generation;if(client)client.end(true);state=null;last=0;pending=false;base='bcdcounter/v1/'+id;
+ const c=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clean:true,reconnectPeriod:3000,queueQoSZero:false,connectTimeout:10000});client=c;
+ c.on('connect',()=>{if(g!==generation)return;state=null;last=0;c.subscribe(base+'/status',{qos:0});render();});
+ c.on('message',(topic,payload,packet)=>{if(g!==generation||topic!==base+'/status'||packet.retain)return;try{
+ const s=JSON.parse(payload.toString());if(typeof s.running!=='boolean'||typeof s.finite!=='boolean'||!Number.isInteger(s.freq10)||s.freq10<1||s.freq10>100||!Number.isInteger(s.edges)||!Number.isInteger(s.remaining))return;
+ state=s;last=Date.now();pending=false;render();
+ }catch(e){}});
+ const offline=()=>{if(g!==generation)return;state=null;pending=false;render();};
+ c.on('offline',offline);c.on('close',offline);c.on('error',()=>{if(g===generation){$('info').textContent='MQTT 연결 오류. 네트워크를 확인하세요.';offline();}});
+ $('info').textContent='보드 응답을 기다리는 중입니다.';render();
+};
+function send(cmd){
+ if(!fresh()){ $('info').textContent='보드가 연결되지 않았습니다.';return;}
+ pending=true;const g=generation;
+ client.publish(base+'/cmd',cmd,{qos:0,retain:false},e=>{if(g!==generation)return;$('info').textContent=e?'전송 실패':'명령 전송: '+cmd+' · 보드 상태 확인';if(e)pending=false;render()});
+ setTimeout(()=>{if(g===generation){pending=false;render()}},2500);render();
+}
+$('apply').onclick=()=>send('freq:'+$('freq').value);$('start').onclick=()=>send('start');$('stop').onclick=()=>send('stop');$('step').onclick=()=>send('step');
+$('burst').onclick=()=>{const n=Number($('count').value);if(!Number.isInteger(n)||n<1||n>1000){$('info').textContent='1~1000 사이 정수를 입력하세요.';return;}send('burst:'+n)};
+setInterval(render,500);target();render();
+</script></body></html>

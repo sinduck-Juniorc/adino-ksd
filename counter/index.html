@@ -4,11 +4,19 @@
 <title>IoT BCD Down Counter</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#eef3f8;font-family:system-ui,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1{font-size:26px;line-height:1.2;margin:8px 0}p,small{color:#a9b9ca;line-height:1.5}section{background:#131e30;border:1px solid #26354a;border-radius:18px;padding:18px;margin:14px 0}label{display:block;color:#b9c8db;margin:8px 0;font-size:14px}input,button{font:inherit}input[type=text],input[type=number]{width:100%;background:#0a1323;color:white;border:1px solid #40536b;border-radius:10px;padding:12px}button{border:1px solid #40536b;border-radius:10px;background:#20304a;color:white;padding:13px;cursor:pointer;font-weight:700;min-height:48px}button:disabled{opacity:.35;cursor:not-allowed}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.wide{width:100%;margin-top:10px}.start{background:#087b55}.stop{background:#a73740}.tag{font-size:13px;letter-spacing:.13em;color:#69d7c0}.readout{font-size:42px;font-variant-numeric:tabular-nums;font-weight:700;color:#69e1b3}.sub{font-size:14px;color:#a9b9ca}.status{margin-top:10px;font-size:14px;color:#f0c975}input[type=range]{width:100%;accent-color:#69e1b3}svg{width:100%;height:80px}.pills{display:flex;flex-wrap:wrap;gap:8px}.pills button{flex:1;padding:8px;min-height:40px;font-size:14px}a{color:#a9e1ff}#info{min-height:24px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.digit-panel{background:#090f19;border-radius:12px;text-align:center;padding:12px;min-width:0}.digit-panel svg{width:68px;height:94px;margin:6px auto;display:block}.digit-panel small{display:block}.number-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.number-grid button{padding:6px;min-width:0}.number-grid button[aria-pressed=true]{background:#087b55;border-color:#69e1b3}.route{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.route span{padding:5px 8px;border-radius:6px;background:#20304a;font-variant-numeric:tabular-nums}.route span:last-child{color:#69e1b3}progress{width:100%;accent-color:#69e1b3;height:12px}select{width:100%;background:#0a1323;color:white;border:1px solid #40536b;border-radius:10px;padding:12px;font:inherit}#goalMessage{min-height:42px}#goalRun{background:#087b55}.section-heading{font-size:18px;margin:0 0 8px}
 </style><script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script></head>
-<body><main><div class="tag">UNO R4 WIFI / 74LS76A · v1.1</div><h1>IoT BCD Down Counter</h1><p>직접 제작한 10진 동기식 다운 카운터 · D8 CLK</p>
+<body><main><div class="tag">UNO R4 WIFI / 74LS76A · v1.2</div><h1>IoT BCD Down Counter</h1><p>직접 제작한 10진 동기식 다운 카운터 · D8 CLK</p>
 <section><label for="id">장치 ID (스케치의 DEVICE_ID)</label><input id="id" type="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="아두이노 시리얼 모니터에서 복사"><label><input type="checkbox" id="remember"> 이 기기에 장치 ID 저장 (자동 재접속)</label><div class="grid"><button id="connect">MQTT 연결 / 재연결</button><button id="disconnect">연결 해제 / ID 지우기</button></div><div id="net" class="status" role="status">연결 대기</div><small id="lastSeen">마지막 보드 응답: —</small><label><input type="checkbox" id="awake"> 실습 중 화면 켜짐 유지</label><small id="wakeInfo">지원되는 브라우저에서만 동작합니다.</small></section>
 <section><div class="row"><div class="sub">보드 동작 상태</div><strong id="mode">—</strong></div><div class="readout"><span id="actual">—</span> <small>Hz</small></div><svg viewBox="0 0 300 80" aria-label="설정 주파수의 클럭 파형 예시"><path d="M0 64H300 M0 16H300" stroke="#33455c" stroke-dasharray="4 5"/><path id="wave" d="M0 16H300" stroke="#69e1b3" stroke-width="2.5" fill="none"/></svg><small>파형은 설정값을 바탕으로 그린 개념도입니다.</small><div class="grid"><div><label>발생한 하강 에지</label><strong id="edges">—</strong></div><div><label>남은 지정 펄스</label><strong id="remaining">—</strong></div></div><p class="sub">실제 7세그먼트 숫자는 Q 출력 연결이 없어 읽지 않습니다.</p></section>
-<section><div class="row"><label for="freq">클럭 주파수 설정</label><strong id="target">1.0 Hz</strong></div><input id="freq" type="range" min="1" max="100" value="10" step="1"><div class="pills" id="presets"><button data-f="5">0.5</button><button data-f="10">1</button><button data-f="20">2</button><button data-f="50">5</button><button data-f="100">10</button></div><button id="apply" class="wide control" disabled>주파수 적용</button><div class="grid"><button id="start" class="start control" disabled>▶ 시작</button><button id="stop" class="stop control" disabled>■ 정지</button><button id="step" class="control" disabled>−1 / 펄스 1회</button><button id="burst" class="control" disabled>지정 펄스 실행</button></div><label for="count">지정 횟수 (1~1000)</label><input id="count" type="number" min="1" max="1000" step="1" value="10"><p id="info" role="status"></p></section><p>공개 MQTT 실습용입니다. ID는 공유하지 마세요. 보드의 MQTT 연결이 끊기면 보드는 감지 후 정지합니다. 웹 화면이 끊겨도 보드 자체 연결이 유지되면 클럭은 계속 동작할 수 있습니다. 자동 재연결은 명령을 재전송하지 않습니다. 정확한 실시간 계측용은 아닙니다.</p><a href="../">기존 특강 페이지로 돌아가기</a></main>
+<section id="goalPanel"><h2 class="section-heading">TARGET · 목표 숫자 자동 정지</h2><p class="sub">실제 세그먼트 숫자를 한 번 동기화한 뒤 목표값을 선택하세요. D8 펄스 수로 추정하며 Q 출력을 읽는 것은 아닙니다.</p>
+<div class="goal-grid"><div class="digit-panel"><small>현재 숫자 (추정)</small><svg id="currentDigit" viewBox="0 0 76 106" role="img" aria-label="미동기화"></svg><small id="currentLabel">미동기화</small></div><div class="digit-panel"><small>목표 숫자</small><svg id="targetDigit" viewBox="0 0 76 106" role="img"></svg><small id="targetLabel">0</small></div></div>
+<label for="calibration">현재 실제 7세그먼트 숫자</label><select id="calibration"><option value="">숫자 선택</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select><button id="sync" class="wide" disabled>현재 숫자 동기화</button>
+<label>목표 숫자 선택</label><div class="number-grid" id="digits"><button type="button" data-digit="0" aria-pressed="true">0</button><button type="button" data-digit="1" aria-pressed="false">1</button><button type="button" data-digit="2" aria-pressed="false">2</button><button type="button" data-digit="3" aria-pressed="false">3</button><button type="button" data-digit="4" aria-pressed="false">4</button><button type="button" data-digit="5" aria-pressed="false">5</button><button type="button" data-digit="6" aria-pressed="false">6</button><button type="button" data-digit="7" aria-pressed="false">7</button><button type="button" data-digit="8" aria-pressed="false">8</button><button type="button" data-digit="9" aria-pressed="false">9</button></div>
+<div class="row"><label>필요 클럭 펄스</label><strong id="goalPulses">—</strong></div><div id="route" class="route" aria-label="예상 카운팅 경로"></div>
+<progress id="goalProgress" max="1" value="0" aria-label="목표 실행 진행률"></progress><button class="wide" id="goalRun" disabled>목표 숫자로 이동</button><div id="goalMessage" role="status" class="status">보드 연결 후 현재 숫자를 동기화하세요.</div>
+<small>연결이 끊기거나 보드가 리셋되면 실제 숫자를 다시 확인하고 동기화하세요. 여러 휴대폰에서 동시에 제어하지 마세요.</small></section>
+<section><h2 class="section-heading">MANUAL · 기존 클럭 제어</h2><div class="row"><label for="freq">클럭 주파수 설정</label><strong id="target">1.0 Hz</strong></div><input id="freq" type="range" min="1" max="100" value="10" step="1"><div class="pills" id="presets"><button data-f="5">0.5</button><button data-f="10">1</button><button data-f="20">2</button><button data-f="50">5</button><button data-f="100">10</button></div><button id="apply" class="wide control" disabled>주파수 적용</button><div class="grid"><button id="start" class="start control" disabled>▶ 시작</button><button id="stop" class="stop control" disabled>■ 정지</button><button id="step" class="control" disabled>−1 / 펄스 1회</button><button id="burst" class="control" disabled>지정 펄스 실행</button></div><label for="count">지정 횟수 (1~1000)</label><input id="count" type="number" min="1" max="1000" step="1" value="10"><p id="info" role="status"></p></section><p>공개 MQTT 실습용입니다. ID는 공유하지 마세요. 보드의 MQTT 연결이 끊기면 보드는 감지 후 정지합니다. 웹 화면이 끊겨도 보드 자체 연결이 유지되면 클럭은 계속 동작할 수 있습니다. 자동 재연결은 명령을 재전송하지 않습니다. 정확한 실시간 계측용은 아닙니다.</p><a href="../">기존 특강 페이지로 돌아가기</a></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -21,6 +29,57 @@ function validId(id){return /^[a-zA-Z0-9_-]{8,32}$/.test(id)}
 function rememberId(id){saveId('sessionStorage',id);saveId('localStorage',$('remember').checked?id:'');}
 $('remember').onchange=()=>{if(activeId)rememberId(activeId);else if(!$('remember').checked)saveId('localStorage','')};
 const buttons=['apply','start','stop','step','burst'];
+let anchor=null, goal=null, desired=0;
+const segments=[[15,8,61,8],[68,16,68,46],[68,60,68,90],[15,98,61,98],[8,60,8,90],[8,16,8,46],[15,53,61,53]];
+const patterns=['012345','12','01346','01236','1256','02356','023456','012','0123456','012356'];
+function drawDigit(id,n){const el=$(id);el.setAttribute('aria-label',n===null?'미동기화':String(n));el.innerHTML=segments.map((s,i)=>'<line x1="'+s[0]+'" y1="'+s[1]+'" x2="'+s[2]+'" y2="'+s[3]+'" stroke="'+(n!==null&&patterns[n].includes(String(i))?'#ff5252':'#30242b')+'" stroke-width="8" stroke-linecap="round"/>').join('');}
+function pulsesFor(a,b){return (a-b+10)%10}
+function estimate(){return anchor&&state&&state.edges>=anchor.edges?(anchor.digit-(state.edges-anchor.edges)%10+10)%10:null;}
+function invalidateGoal(message){if(anchor||goal){anchor=null;goal=null;$('calibration').value='';$('goalMessage').textContent=message||'동기화가 해제되었습니다. 실제 숫자를 다시 확인하세요.';$('goalProgress').max=1;$('goalProgress').value=0;}}
+function finishGoal(message,progress){goal=null;$('goalMessage').textContent=message;$('goalProgress').value=progress;}
+function acceptGoalState(s){
+ if(anchor&&s.edges<anchor.edges){invalidateGoal('보드 펄스 누적값이 초기화되었습니다. 다시 동기화하세요.');return;}
+ if(!goal)return;
+ const delta=s.edges-goal.edges;
+ if(delta<0||delta>goal.count|| (s.running&&(!s.finite||s.remaining!==goal.count-delta))){
+  invalidateGoal('예상과 다른 보드 상태입니다. 실제 숫자를 확인하고 다시 동기화하세요.');return;
+ }
+ $('goalProgress').value=delta;
+ if(s.running){goal.started=true;$('goalMessage').textContent='이동 중 · '+delta+'/'+goal.count+' 펄스 발생';}
+ else if(delta===goal.count){finishGoal('목표 '+goal.target+' 도달 (펄스 기준) · 보드 정지 확인. 실제 세그먼트를 확인하세요.',delta);}
+ else if(goal.started||delta>0){invalidateGoal('목표 이전에 정지했습니다. 실제 숫자를 확인해 다시 동기화하세요.');}
+}
+function renderGoal(ok,running){
+ if(!ok&&anchor)invalidateGoal('보드 응답이 끊겼습니다. 연결 복구 후 다시 동기화하세요.');
+ if(goal&&!goal.started&&Date.now()-goal.sentAt>12000){invalidateGoal('실행 확인 시간 초과. 실제 보드 상태를 확인하세요. 명령은 자동 재전송하지 않습니다.');}
+ const n=ok?estimate():null, chosen=$('calibration').value;
+ const preview=n!==null?n:chosen!==''?Number(chosen):null;
+ drawDigit('currentDigit',n);drawDigit('targetDigit',desired);
+ $('currentLabel').textContent=n===null?'미동기화':n+' (추정)';
+ $('targetLabel').textContent=String(desired);
+ const need=preview===null?null:pulsesFor(preview,desired);
+ $('goalPulses').textContent=goal?goal.count+'회 (실행 중)':need===null?'—':need+'회'+(n===null?' (미리보기)':'');
+ $('route').replaceChildren();
+ const routeStart=goal?goal.digit:preview, routeCount=goal?goal.count:need;
+ if(routeStart!==null){for(let i=0;i<=routeCount;i++){if(i){const arrow=document.createTextNode(' → ');$('route').append(arrow)}const span=document.createElement('span');span.textContent=(routeStart-i+10)%10;$('route').append(span);}}
+ $('calibration').disabled=!!goal||running; $('sync').disabled=!ok||running||pending||!!goal||chosen==='';
+ $('goalRun').disabled=!ok||running||pending||!!goal||n===null;
+ document.querySelectorAll('[data-digit]').forEach(b=>{b.disabled=!!goal;b.setAttribute('aria-pressed',String(Number(b.dataset.digit)===desired));});
+ if(goal)buttons.filter(id=>id!=='stop').forEach(id=>$(id).disabled=true);
+}
+$('calibration').onchange=render;
+$('sync').onclick=()=>{const value=$('calibration').value;if(!fresh()||state.running||pending||goal||value==='')return;anchor={digit:Number(value),edges:state.edges};$('goalMessage').textContent='현재 숫자 '+value+' 동기화 완료. 목표값을 선택하세요.';$('goalProgress').max=1;$('goalProgress').value=0;render();};
+document.querySelectorAll('[data-digit]').forEach(b=>b.onclick=()=>{if(goal)return;desired=Number(b.dataset.digit);$('goalProgress').max=1;$('goalProgress').value=0;if(anchor)$('goalMessage').textContent='목표 '+desired+' 선택 · 이동 버튼을 누르세요.';render()});
+$('goalRun').onclick=()=>{
+ if(!fresh()||state.running||pending||goal)return;
+ const n=estimate();if(n===null)return;
+ const count=pulsesFor(n,desired);
+ if(count===0){$('goalProgress').max=1;$('goalProgress').value=1;$('goalMessage').textContent='이미 목표 숫자입니다 (추정). 클럭을 전송하지 않습니다.';render();return;}
+ goal={edges:state.edges,digit:n,count,target:desired,sentAt:Date.now(),started:false};
+ $('goalProgress').max=count;$('goalProgress').value=0;$('goalMessage').textContent='이동 명령 전송 · '+count+' 펄스 요청';
+ send('burst:'+count);
+};
+
 function fresh(){return !!(client&&client.connected&&state&&Date.now()-last<10000)}
 function render(){
  const ok=fresh(); const running=ok&&state.running;
@@ -35,7 +94,8 @@ function render(){
  $('lastSeen').textContent='마지막 보드 응답: '+(lastSeen?new Date(lastSeen).toLocaleTimeString('ko-KR'):'—');
  $('disconnect').disabled=!client&&!activeId&&!$('id').value;
  $('net').style.color=ok?'#69e1b3':'#f0c975';
- let d='M0 16';if(running){let w=75/(state.freq10/10);let y=16;for(let x=w;x<300;x+=w){d+='H'+x.toFixed(2)+'V'+(y===16?64:16);y=y===16?64:16;}d+='H300';}else d+='H300';$('wave').setAttribute('d',d);
+ let d='M0 16';if(running){let w=75/(2*(state.freq10/10));let y=16;for(let x=w;x<300;x+=w){d+='H'+x.toFixed(2)+'V'+(y===16?64:16);y=y===16?64:16;}d+='H300';}else d+='H300';$('wave').setAttribute('d',d);
+ renderGoal(ok,running);
 }
 function target(){ $('target').textContent=(Number($('freq').value)/10).toFixed(1)+' Hz'; }
 $('freq').oninput=target;
@@ -43,14 +103,14 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{$('freq').value=
 function connectBoard(id,manual=false){
  if(!validId(id)){$('info').textContent='DEVICE_ID를 정확하게 입력하세요.';return;}
  if(typeof mqtt==='undefined'){$('info').textContent='MQTT 라이브러리를 불러오지 못했습니다. 인터넷을 확인하세요.';return;}
- const g=++generation;if(client)client.end(true);state=null;last=0;pending=false;if(activeId!==id)lastSeen=0;
+ invalidateGoal('재연결 후 실제 숫자를 다시 동기화하세요.');const g=++generation;if(client)client.end(true);state=null;last=0;pending=false;if(activeId!==id)lastSeen=0;
  activeId=id;lastConnectAt=Date.now();$('id').value=id;if(manual)rememberId(id);base='bcdcounter/v1/'+id;
  const statusTopic=base+'/status';
  const c=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clean:true,keepalive:20,reconnectPeriod:3000,queueQoSZero:false,connectTimeout:15000,resubscribe:false});client=c;
  c.on('connect',()=>{if(g!==generation)return;state=null;last=0;pending=false;c.subscribe(statusTopic,{qos:0},(err,granted)=>{if(g!==generation)return;if(err||!granted||!granted.length||granted[0].qos===128){$('info').textContent='상태 구독 실패 · 다시 연결합니다.';setTimeout(()=>{if(g===generation)connectBoard(id)},3000);}else{$('info').textContent='서버 연결 완료 · 보드 응답 대기';}render()});render();});
  c.on('message',(topic,payload,packet)=>{if(g!==generation||topic!==base+'/status'||packet.retain)return;try{
  const s=JSON.parse(payload.toString());if(typeof s.running!=='boolean'||typeof s.finite!=='boolean'||!Number.isInteger(s.freq10)||s.freq10<1||s.freq10>100||!Number.isInteger(s.edges)||!Number.isInteger(s.remaining))return;
- const wasFresh=fresh();state=s;last=lastSeen=Date.now();pending=false;if(!wasFresh)$('info').textContent='보드 상태 수신 · 원격 제어 가능';render();
+ const wasFresh=fresh();if(!wasFresh|| (state&&s.edges<state.edges))invalidateGoal('보드 연결 또는 펄스 누적값이 변경되었습니다. 다시 동기화하세요.');state=s;last=lastSeen=Date.now();pending=false;acceptGoalState(s);if(!wasFresh)$('info').textContent='보드 상태 수신 · 원격 제어 가능';render();
  }catch(e){}});
  const offline=()=>{if(g!==generation)return;state=null;pending=false;render();};
  c.on('offline',offline);c.on('close',offline);c.on('reconnect',()=>{if(g!==generation)return;lastConnectAt=Date.now();$('info').textContent='서버 재연결 시도 중';offline()});c.on('error',()=>{if(g===generation){$('info').textContent='MQTT 연결 오류 · 자동 재연결 대기';offline();}});
@@ -73,10 +133,10 @@ $('awake').onchange=()=>{if($('awake').checked)requestWake();else if(wakeLock)wa
 function send(cmd){
  if(!fresh()){ $('info').textContent='보드가 연결되지 않았습니다.';return;}
  pending=true;const g=generation,seq=++commandSeq;
- client.publish(base+'/cmd',cmd,{qos:0,retain:false},e=>{if(g!==generation||seq!==commandSeq)return;$('info').textContent=e?'전송 실패':'명령 전송: '+cmd+' · 보드 상태 확인';if(e)pending=false;render()});
+ client.publish(base+'/cmd',cmd,{qos:0,retain:false},e=>{if(g!==generation||seq!==commandSeq)return;$('info').textContent=e?'전송 실패':'명령 전송: '+cmd+' · 보드 상태 확인';if(e){pending=false;if(goal&&cmd.startsWith('burst:'))invalidateGoal('전송 실패 · 실제 숫자를 확인하고 다시 동기화하세요.');}render()});
  setTimeout(()=>{if(g===generation&&seq===commandSeq){pending=false;render()}},2500);render();
 }
-$('apply').onclick=()=>send('freq:'+$('freq').value);$('start').onclick=()=>send('start');$('stop').onclick=()=>send('stop');$('step').onclick=()=>send('step');
+$('apply').onclick=()=>send('freq:'+$('freq').value);$('start').onclick=()=>send('start');$('stop').onclick=()=>{if(goal)invalidateGoal('수동 정지 요청 · 실제 숫자를 확인하고 다시 동기화하세요.');send('stop')};$('step').onclick=()=>send('step');
 $('burst').onclick=()=>{const n=Number($('count').value);if(!Number.isInteger(n)||n<1||n>1000){$('info').textContent='1~1000 사이 정수를 입력하세요.';return;}send('burst:'+n)};
 setInterval(render,500);target();render();
 const stored=getSaved('localStorage'), tab=getSaved('sessionStorage');$('remember').checked=validId(stored);const saved=validId(tab)?tab:stored;if(validId(saved))connectBoard(saved);

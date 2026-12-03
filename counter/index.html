@@ -8,18 +8,18 @@
 
 .camera-box{margin:15px 0;padding:13px;border:1px solid #40536b;border-radius:12px;background:#0d1726}.camera-box h3{font-size:16px;margin:0 0 8px}.camera-view{position:relative;aspect-ratio:4/3;width:100%;overflow:hidden;border-radius:10px;background:#080b12;margin-top:10px}.camera-view video{display:block;width:100%;height:100%;object-fit:cover}.camera-view svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.camera-view[hidden],.camera-box [hidden]{display:none!important}.camera-number{font-size:28px;font-weight:700;color:#69e1b3;font-variant-numeric:tabular-nums}.camera-box .status{min-height:42px}.camera-box .wide{margin-top:8px}#cameraStart{background:#165b79}
 </style><script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script></head>
-<body><main><div class="tag">UNO R4 WIFI / 74LS76A · v1.3</div><h1>IoT BCD Down Counter</h1><p>직접 제작한 10진 동기식 다운 카운터 · D8 CLK</p>
+<body><main><div class="tag">UNO R4 WIFI / 74LS76A · v1.4</div><h1>IoT BCD Down Counter</h1><p>직접 제작한 10진 동기식 다운 카운터 · D8 CLK</p>
 <section><label for="id">장치 ID (스케치의 DEVICE_ID)</label><input id="id" type="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="아두이노 시리얼 모니터에서 복사"><label><input type="checkbox" id="remember"> 이 기기에 장치 ID 저장 (자동 재접속)</label><div class="grid"><button id="connect">MQTT 연결 / 재연결</button><button id="disconnect">연결 해제 / ID 지우기</button></div><div id="net" class="status" role="status">연결 대기</div><small id="lastSeen">마지막 보드 응답: —</small><label><input type="checkbox" id="awake"> 실습 중 화면 켜짐 유지</label><small id="wakeInfo">지원되는 브라우저에서만 동작합니다.</small></section>
 <section><div class="row"><div class="sub">보드 동작 상태</div><strong id="mode">—</strong></div><div class="readout"><span id="actual">—</span> <small>Hz</small></div><svg viewBox="0 0 300 80" aria-label="설정 주파수의 클럭 파형 예시"><path d="M0 64H300 M0 16H300" stroke="#33455c" stroke-dasharray="4 5"/><path id="wave" d="M0 16H300" stroke="#69e1b3" stroke-width="2.5" fill="none"/></svg><small>파형은 설정값을 바탕으로 그린 개념도입니다.</small><div class="grid"><div><label>발생한 하강 에지</label><strong id="edges">—</strong></div><div><label>남은 지정 펄스</label><strong id="remaining">—</strong></div></div><p class="sub">실제 7세그먼트 숫자는 Q 출력 연결이 없어 읽지 않습니다.</p></section>
 <section id="goalPanel"><h2 class="section-heading">TARGET · 목표 숫자 자동 정지</h2><p class="sub">카메라로 현재 7세그먼트 숫자를 자동 동기화하거나 직접 입력한 뒤 목표값을 선택하세요. 동기화 이후에는 D8 펄스 수로 추정합니다.</p>
 <div class="goal-grid"><div class="digit-panel"><small>현재 숫자 (추정)</small><svg id="currentDigit" viewBox="0 0 76 106" role="img" aria-label="미동기화"></svg><small id="currentLabel">미동기화</small></div><div class="digit-panel"><small>목표 숫자</small><svg id="targetDigit" viewBox="0 0 76 106" role="img"></svg><small id="targetLabel">0</small></div></div>
-<div class="camera-box"><h3>CAMERA · 7세그먼트 자동 인식</h3><small>보드가 정지한 상태에서 카메라를 열고, 실제 숫자 하나의 전체 세그먼트 위치를 안내선에 맞추세요. 인식 후 자동 동기화되며 카메라는 닫힙니다.</small>
+<div class="camera-box"><h3>CAMERA · 7세그먼트 자동 인식</h3><small>보드가 정지한 상태에서 카메라를 열고, 실제 숫자 하나만 가운데에 놓고 초점을 맞추세요. 안내선과 정확히 맞지 않아도 크기와 위치를 탐색합니다. 인식 후 자동 동기화되며 카메라는 닫힙니다.</small>
 <button type="button" id="cameraStart" class="wide" disabled>📷 카메라 열기 · 자동 동기화</button>
-<div id="cameraPanel" hidden><label for="cameraColor">LED 색상</label><select id="cameraColor"><option value="red">빨간색 LED (기본)</option><option value="bright">밝은 LED / 다른 색상</option></select>
+<div id="cameraPanel" hidden><label for="cameraColor">LED 색상</label><select id="cameraColor"><option value="auto">자동 (빨간색 우선)</option><option value="red">빨간색 LED</option><option value="bright">밝은 LED / 다른 색상</option></select>
 <div class="camera-view"><video id="cameraVideo" playsinline muted autoplay></video>
-<svg viewBox="0 0 360 270" aria-hidden="true"><path d="M0 0H360V270H0Z M125 43H235V227H125Z" fill="#000" fill-opacity=".42" fill-rule="evenodd"/><rect x="125" y="43" width="110" height="184" rx="4" fill="none" stroke="#69e1b3" stroke-width="2" stroke-dasharray="6 4"/>
+<svg viewBox="0 0 360 270" aria-hidden="true"><path d="M0 0H360V270H0Z M125 43H235V227H125Z" fill="#000" fill-opacity=".42" fill-rule="evenodd"/><rect x="125" y="43" width="110" height="184" rx="4" fill="none" stroke="#69e1b3" stroke-width="2" stroke-dasharray="6 4"/><rect id="cameraFit" x="0" y="0" width="0" height="0" fill="none" stroke="#ffcc70" stroke-width="2" visibility="hidden"/>
 <g stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 4"><path d="M158 60H202 M222 78V112 M222 158V192 M158 210H202 M138 158V192 M138 78V112 M158 135H202"/></g></svg></div>
-<div class="row"><small>인식 후보</small><span id="cameraNumber" class="camera-number">—</span></div>
+<div class="row"><small>인식 후보</small><span id="cameraNumber" class="camera-number">—</span></div><small id="cameraDebug" style="display:block;overflow-wrap:anywhere">분석 대기</small><button type="button" class="wide" id="cameraConfirm" disabled>후보 숫자가 맞습니다 · 동기화</button>
 <button type="button" class="wide" id="cameraClose">카메라 닫기</button></div><div id="cameraStatus" class="status" role="status">MQTT 연결 및 보드 정지 후 사용 가능합니다.</div><small>촬영 영상은 브라우저 내부에서만 처리하며 외부 서버로 전송하지 않습니다. 카메라가 인식하지 못하면 아래 수동 입력을 사용하세요.</small></div>
 <label for="calibration">현재 실제 7세그먼트 숫자 (수동 대체)</label><select id="calibration"><option value="">숫자 선택</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select><button id="sync" class="wide" disabled>현재 숫자 동기화</button>
 <label>목표 숫자 선택</label><div class="number-grid" id="digits"><button type="button" data-digit="0" aria-pressed="true">0</button><button type="button" data-digit="1" aria-pressed="false">1</button><button type="button" data-digit="2" aria-pressed="false">2</button><button type="button" data-digit="3" aria-pressed="false">3</button><button type="button" data-digit="4" aria-pressed="false">4</button><button type="button" data-digit="5" aria-pressed="false">5</button><button type="button" data-digit="6" aria-pressed="false">6</button><button type="button" data-digit="7" aria-pressed="false">7</button><button type="button" data-digit="8" aria-pressed="false">8</button><button type="button" data-digit="9" aria-pressed="false">9</button></div>
@@ -49,31 +49,70 @@ const cameraVideo=$('cameraVideo');
 const segments=[[15,8,61,8],[68,16,68,46],[68,60,68,90],[15,98,61,98],[8,60,8,90],[8,16,8,46],[15,53,61,53]];
 const patterns=['012345','12','01346','01236','1256','02356','023456','012','0123456','012356'];
 // BEGIN SEVEN SEGMENT RECOGNIZER
-const cameraROI={x:125,y:43,w:110,h:184};
-const cameraZones=[[.50,.09,.38,.065],[.88,.28,.10,.19],[.88,.72,.10,.19],[.50,.91,.38,.065],[.12,.72,.10,.19],[.12,.28,.10,.19],[.50,.50,.38,.065]];
-const cameraBackground=[[.37,.30,.10,.10],[.63,.30,.10,.10],[.37,.70,.10,.10],[.63,.70,.10,.10]];
+// Integral-image template search: allow translations and independent x/y scales.
+const cameraZones=[[.50,.09,.44,.065],[.88,.28,.09,.22],[.88,.72,.09,.22],[.50,.91,.44,.065],[.12,.72,.09,.22],[.12,.28,.09,.22],[.50,.50,.44,.065]];
+const wideZones=[[.50,.09,.64,.15],[.88,.28,.22,.32],[.88,.72,.22,.32],[.50,.91,.64,.15],[.12,.72,.22,.32],[.12,.28,.22,.32],[.50,.50,.64,.15]];
 function recognizeSeven(data,width,height,mode){
- function score(zone){
-  const [x,y,w,h]=zone, r=cameraROI, values=[];
-  const x0=Math.max(0,Math.floor(r.x+(x-w/2)*r.w)),x1=Math.min(width,Math.ceil(r.x+(x+w/2)*r.w));
-  const y0=Math.max(0,Math.floor(r.y+(y-h/2)*r.h)),y1=Math.min(height,Math.ceil(r.y+(y+h/2)*r.h));
-  for(let yy=y0;yy<y1;yy+=2)for(let xx=x0;xx<x1;xx+=2){
-   const i=(yy*width+xx)*4,R=data[i],G=data[i+1],B=data[i+2];
-   values.push(mode==='red'?Math.max(0,R-Math.max(G,B)):Math.max(R,G,B));
+ const stride=width+1, sw=width, sh=height;
+ const scan={x0:Math.floor(sw*.23),x1:Math.ceil(sw*.77),y0:Math.floor(sh*.07),y1:Math.ceil(sh*.93)};
+ function detect(kind){
+  const vals=new Uint8Array(sw*sh), hist=new Uint32Array(256);let total=0;
+  for(let y=scan.y0;y<scan.y1;y++)for(let x=scan.x0;x<scan.x1;x++){
+   const p=y*sw+x,i=p*4,R=data[i],G=data[i+1],B=data[i+2];
+   const v=kind==='red'?Math.max(0,R-Math.max(G,B)):Math.max(R,G,B);
+   vals[p]=v;hist[v]++;total++;
   }
-  if(!values.length)return 0;values.sort((a,b)=>a-b);return values[Math.floor((values.length-1)*.80)];
+  function quantile(q){let k=0;for(let i=0;i<256;i++){k+=hist[i];if(k>=total*q)return i;}return 255;}
+  const bg=quantile(.5),peak=quantile(.99),contrast=peak-bg;
+  if(contrast<(kind==='red'?18:35)||peak<(kind==='red'?25:85))return {digit:null,reason:'LED 대비 부족',contrast};
+  const threshold=Math.max(kind==='red'?18:65,bg+contrast*.32);
+  const integral=new Int32Array((sw+1)*(sh+1));
+  for(let y=0;y<sh;y++){let row=0;for(let x=0;x<sw;x++){row+=vals[y*sw+x]>=threshold?1:0;integral[(y+1)*stride+x+1]=integral[y*stride+x+1]+row;}}
+  function rect(x0,y0,x1,y1){x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(sw,Math.ceil(x1));y1=Math.min(sh,Math.ceil(y1));if(x1<=x0||y1<=y0)return [0,1];return [integral[y1*stride+x1]-integral[y0*stride+x1]-integral[y1*stride+x0]+integral[y0*stride+x0],(x1-x0)*(y1-y0)];}
+  function region(box,z){const [x,y,w,h]=z;return rect(box.x+(x-w/2)*box.w,box.y+(y-h/2)*box.h,box.x+(x+w/2)*box.w,box.y+(y+h/2)*box.h);}
+  const all=rect(scan.x0,scan.y0,scan.x1,scan.y1)[0];
+  if(all<35||all>total*.46)return {digit:null,reason:'LED 영역이 너무 작거나 주변이 너무 밝습니다',contrast};
+  const best=Array(10).fill(null);
+  function fit(cx,cy,w,h){
+   const box={x:cx-w/2,y:cy-h/2,w,h};
+   if(box.x<scan.x0||box.y<scan.y0||box.x+w>scan.x1||box.y+h>scan.y1)return;
+   const scores=cameraZones.map(z=>{const [n,d]=region(box,z);return n/d;});
+   const wide=wideZones.map(z=>region(box,z));
+   const peak=Math.max(...scores);if(peak<.25)return;
+   let mask='',ambiguous=false;
+   for(let i=0;i<7;i++){const v=scores[i];if(v>=Math.max(.23,peak*.40))mask+=String(i);else if(v>Math.max(.14,peak*.24))ambiguous=true;}
+   if(ambiguous)return;
+   const digit=patterns.indexOf(mask);if(digit<0)return;
+   const on=scores.filter((v,i)=>mask.includes(String(i))),off=scores.filter((v,i)=>!mask.includes(String(i)));
+   const onAvg=on.reduce((a,b)=>a+b,0)/on.length,offMax=off.length?Math.max(...off):0,minOn=Math.min(...on);
+   if(minOn<.23||offMax>.18)return;
+   const captured=wide.reduce((s,v,i)=>s+(mask.includes(String(i))?v[0]:0),0);
+   const coverage=Math.min(1,captured/all);
+   if(coverage<.49)return;
+   const centralPenalty=.035*(Math.abs(cx-sw/2)/28+Math.abs(cy-sh/2)/22);
+   const score=.46*onAvg+.19*minOn+.35*coverage-.32*offMax-centralPenalty;
+   const fit={digit,score,box,scores,coverage,contrast,kind};
+   if(!best[digit]||best[digit].score<score)best[digit]=fit;
+  }
+  for(let cy=sh/2-20;cy<=sh/2+20;cy+=10)for(let cx=sw/2-28;cx<=sw/2+28;cx+=7)
+   for(const h of [100,120,140,160,180,200,220])for(const ratio of [.48,.55,.62,.69,.76])fit(cx,cy,h*ratio,h);
+  // Local refinement around the best template of each digit.
+  for(const v of best.slice().filter(Boolean)){
+   const q=v.box,cx=q.x+q.w/2,cy=q.y+q.h/2;
+   for(const dx of [-3,0,3])for(const dy of [-4,0,4])for(const dw of [-5,0,5])for(const dh of [-7,0,7])fit(cx+dx,cy+dy,q.w+dw,q.h+dh);
+  }
+  const ranked=best.filter(Boolean).sort((a,b)=>b.score-a.score);
+  if(!ranked.length)return {digit:null,reason:'숫자 형태 미검출 · 가운데에 숫자 하나만 보이게 하세요',contrast};
+  const top=ranked[0],margin=top.score-(ranked[1]?.score??0);
+  return {...top,margin,auto:top.score>=.62&&margin>=.075&&top.coverage>=.78,reason:''};
  }
- const scores=cameraZones.map(score),bgScores=cameraBackground.map(score).sort((a,b)=>a-b);
- const bg=(bgScores[1]+bgScores[2])/2,peak=Math.max(...scores),contrast=peak-bg;
- if(contrast<(mode==='red'?32:42))return {digit:null,reason:'LED 대비가 낮습니다. 가까이에서 초점을 맞추거나 LED 색상을 변경하세요.'};
- let mask='';
- for(let i=0;i<7;i++){
-  const v=(scores[i]-bg)/contrast;
-  if(v>=.48)mask+=String(i);
-  else if(v>.23)return {digit:null,reason:'점등 패턴이 불명확합니다. 안내선에 세그먼트를 맞춰 주세요.'};
- }
- const digit=patterns.indexOf(mask);
- return digit<0?{digit:null,reason:'숫자 패턴이 일치하지 않습니다. 숫자를 똑바로 맞춰 주세요.'}:{digit,reason:''};
+ if(mode!=='auto')return detect(mode);
+ const red=detect('red');
+ if(red.digit!==null)return red;
+ const bright=detect('bright');
+ // Bright-only fallback can confuse reflections; require user confirmation.
+ if(bright.digit!==null)return {...bright,auto:false};
+ return {digit:null,reason:red.reason+' / '+bright.reason,contrast:Math.max(red.contrast||0,bright.contrast||0)};
 }
 // END SEVEN SEGMENT RECOGNIZER
 function cameraEligible(){return fresh()&&!state.running&&!pending&&!goal;}
@@ -82,7 +121,7 @@ function endCamera(message){
  const s=cameraSession;cameraSession=null;++cameraSerial;
  if(s){if(s.timer)clearInterval(s.timer);if(s.stream)s.stream.getTracks().forEach(t=>t.stop());}
  cameraVideo.pause();cameraVideo.srcObject=null;
- $('cameraPanel').hidden=true;$('cameraNumber').textContent='—';
+ $('cameraPanel').hidden=true;$('cameraNumber').textContent='—';$('cameraConfirm').disabled=true;$('cameraFit').setAttribute('visibility','hidden');
  if(message)$('cameraStatus').textContent=message;
 }
 function setAnchor(digit,message){
@@ -98,22 +137,33 @@ function cameraFrame(s){
  try{
   cameraCtx.drawImage(cameraVideo,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,360,270);
   const result=recognizeSeven(cameraCtx.getImageData(0,0,360,270).data,360,270,$('cameraColor').value);
-  if(result.digit===null){s.digit=null;s.frames=0;s.confirmVersion=null;$('cameraNumber').textContent='—';$('cameraStatus').textContent=result.reason;return;}
-  const n=result.digit;
-  if(s.digit===n)s.frames++;else{s.digit=n;s.frames=1;s.confirmVersion=null;}
+  const debug=$('cameraDebug'),fit=$('cameraFit');
+  if(result.digit===null){s.digit=null;s.frames=0;s.confirmVersion=null;s.strongFrames=0;s.manualReady=false;$('cameraConfirm').disabled=true;fit.setAttribute('visibility','hidden');$('cameraNumber').textContent='—';$('cameraStatus').textContent=result.reason;debug.textContent='대비: '+(result.contrast??0)+' · 숫자 미검출';return;}
+  const n=result.digit,q=result.box;
+  for(const [key,value] of Object.entries({x:q.x,y:q.y,width:q.w,height:q.h}))fit.setAttribute(key,value);fit.setAttribute('visibility','visible');
+  debug.textContent='검출: '+result.kind+' · 대비 '+result.contrast+' · 적합도 '+Math.round(result.score*100)+' · 후보 차이 '+Math.round(result.margin*100)+' · 점등 '+result.scores.map(v=>Math.round(v*100)).join('/');
+  if(s.digit===n)s.frames++;else{s.digit=n;s.frames=1;s.confirmVersion=null;s.strongFrames=0;}
+  s.strongFrames=result.auto?s.strongFrames+1:0;
   $('cameraNumber').textContent=String(n);
-  if(s.frames<6){$('cameraStatus').textContent='숫자 '+n+' 인식 중 · 안정화 '+s.frames+'/6';return;}
+  if(s.frames<4){s.manualReady=false;$('cameraConfirm').disabled=true;$('cameraStatus').textContent='숫자 '+n+' 후보 확인 중 · '+s.frames+'/4';return;}
   if(s.confirmVersion===null)s.confirmVersion=statusSerial;
-  if(statusSerial<=s.confirmVersion){$('cameraStatus').textContent='숫자 '+n+' 확인 · 다음 보드 상태 응답 대기';return;}
-  if(!cameraValid(s))return;
-  setAnchor(n,'카메라 자동 동기화: '+n+' · 목표 숫자를 선택하세요.');
-  endCamera('숫자 '+n+' 자동 인식 및 동기화 완료. 실제 표시와 일치하는지 확인하세요.');render();
+  s.manualReady=statusSerial>s.confirmVersion;
+  $('cameraConfirm').disabled=!s.manualReady;
+  if(!s.manualReady){$('cameraStatus').textContent='숫자 '+n+' 후보 · 다음 보드 응답 대기';return;}
+  if(s.strongFrames<8){$('cameraStatus').textContent=result.auto?'높은 적합도 · 자동 인식 안정화 '+s.strongFrames+'/8':'후보 '+n+' · 실제 숫자와 같으면 확인 버튼을 누르세요.';return;}
+  completeCamera(s);
  }catch(e){endCamera('영상 처리 오류. 카메라를 다시 열거나 수동 입력을 사용하세요.');render();}
 }
+function completeCamera(s){
+ if(!s||!cameraValid(s)||!s.manualReady||s.digit===null)return;
+ const n=s.digit;setAnchor(n,'카메라 동기화: '+n+' · 목표 숫자를 선택하세요.');
+ endCamera('숫자 '+n+' 인식 및 동기화 완료. 실제 표시와 일치하는지 확인하세요.');render();
+}
+$('cameraConfirm').onclick=()=>completeCamera(cameraSession);
 async function startCamera(){
  if(!cameraEligible()||cameraSession)return;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!cameraCtx){$('cameraStatus').textContent='카메라를 지원하지 않습니다. HTTPS 페이지를 Chrome 또는 Safari에서 열어 주세요.';return;}
- const s={serial:++cameraSerial,generation,edges:state.edges,stream:null,timer:null,digit:null,frames:0,confirmVersion:null};cameraSession=s;
+ const s={serial:++cameraSerial,generation,edges:state.edges,stream:null,timer:null,digit:null,frames:0,confirmVersion:null,strongFrames:0,manualReady:false};cameraSession=s;
  $('cameraPanel').hidden=false;$('cameraStatus').textContent='후면 카메라 권한을 허용해 주세요.';render();
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}});
@@ -122,12 +172,12 @@ async function startCamera(){
   stream.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(cameraSession===s){endCamera('카메라 연결이 종료되었습니다.');render();}}));
   await cameraVideo.play();if(!cameraValid(s)){if(cameraSession===s){endCamera('보드 상태가 변경되었습니다. 다시 시도하세요.');render();}return;}
   $('cameraStatus').textContent='숫자 전체를 안내선에 맞추고 움직이지 마세요.';
-  s.timer=setInterval(()=>cameraFrame(s),160);
+  s.timer=setInterval(()=>cameraFrame(s),240);
  }catch(e){if(cameraSession===s){endCamera(e.name==='NotAllowedError'?'카메라 권한이 거부되었습니다. 브라우저 사이트 권한에서 카메라를 허용하세요.':'카메라를 열 수 없습니다. 다른 앱의 카메라 사용 여부를 확인하세요.');render();}}
 }
 $('cameraStart').onclick=startCamera;
 $('cameraClose').onclick=()=>{endCamera('카메라를 닫았습니다.');render();};
-$('cameraColor').onchange=()=>{if(cameraSession){cameraSession.digit=null;cameraSession.frames=0;cameraSession.confirmVersion=null;}};
+$('cameraColor').onchange=()=>{if(cameraSession){cameraSession.digit=null;cameraSession.frames=0;cameraSession.confirmVersion=null;cameraSession.strongFrames=0;cameraSession.manualReady=false;$('cameraConfirm').disabled=true;}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cameraSession){endCamera('화면이 숨겨져 카메라를 닫았습니다.');render();}});
 window.addEventListener('pagehide',()=>{if(cameraSession)endCamera('카메라를 닫았습니다.');});
 function drawDigit(id,n){const el=$(id);el.setAttribute('aria-label',n===null?'미동기화':String(n));el.innerHTML=segments.map((s,i)=>'<line x1="'+s[0]+'" y1="'+s[1]+'" x2="'+s[2]+'" y2="'+s[3]+'" stroke="'+(n!==null&&patterns[n].includes(String(i))?'#ff5252':'#30242b')+'" stroke-width="8" stroke-linecap="round"/>').join('');}
